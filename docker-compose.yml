@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  # ── Base de données PostgreSQL ──────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: badlk
+      POSTGRES_USER: badlk
+      POSTGRES_PASSWORD: badlk_local
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U badlk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend Node.js ─────────────────────────────────────────────────
+  badlk:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./frontend:/app/../frontend
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - JWT_SECRET=badlk_local_dev_secret
+      - DATABASE_URL=postgres://badlk:badlk_local@postgres:5432/badlk
+      - MTN_API_KEY=sandbox_key
+      - MTN_API_SECRET=sandbox_secret
+      - ORANGE_API_KEY=sandbox_key
+      - ORANGE_API_SECRET=sandbox_secret
+
+volumes:
+  pgdata:
